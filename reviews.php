@@ -1,55 +1,114 @@
 <?php
 declare(strict_types=1);
 
-// L'endpoint restituisce sempre JSON, anche quando si verifica un errore.
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo json_encode(['error' => 'Metodo non consentito']);
+function respond(array $payload, int $status): void
+{
+    http_response_code($status);
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     exit;
 }
 
-// Il browser invia i dati come JSON nel corpo della richiesta POST.
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    header('Allow: POST');
+    respond(['error' => 'Metodo non consentito'], 405);
+}
+
+$contentLength = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
+if ($contentLength > 16 * 1024) {
+    respond(['error' => 'Richiesta troppo grande'], 413);
+}
+
 $rawInput = file_get_contents('php://input');
-$input = json_decode($rawInput, true);
+if ($rawInput === false || $rawInput === '') {
+    respond(['error' => 'Richiesta non valida'], 400);
+}
+
+try {
+    $input = json_decode($rawInput, true, 512, JSON_THROW_ON_ERROR);
+} catch (JsonException) {
+    respond(['error' => 'JSON non valido'], 400);
+}
+
 if (!is_array($input)) {
-    http_response_code(400);
-    echo json_encode(['error' => 'Richiesta non valida']);
-    exit;
-}
-$name = trim((string)($input['name'] ?? ''));
-$text = trim((string)($input['text'] ?? ''));
-$rating = filter_var($input['rating'] ?? null, FILTER_VALIDATE_INT);
-$area = ($input['area'] ?? '') === 'casa' ? 'casa' : 'rental';
-
-if ($name === '' || mb_strlen($name) > 80 || $text === '' || mb_strlen($text) > 1000 || $rating === false || $rating < 1 || $rating > 5) {
-    http_response_code(422);
-    echo json_encode(['error' => 'Compila correttamente tutti i campi']);
-    exit;
+    respond(['error' => 'Richiesta non valida'], 400);
 }
 
-// Le nuove recensioni restano in attesa di approvazione manuale.
+$name = $input['name'] ?? null;
+$text = $input['text'] ?? null;
+$rating = $input['rating'] ?? null;
+$area = $input['area'] ?? null;
+
+if (
+    !is_string($name)
+    || !is_string($text)
+    || (!is_int($rating) && !(is_string($rating) && ctype_digit($rating)))
+    || !is_string($area)
+) {
+    respond(['error' => 'Compila correttamente tutti i campi'], 422);
+}
+
+$name = trim($name);
+$text = trim($text);
+$rating = (int)$rating;
+
+if (
+    $name === ''
+    || mb_strlen($name) > 80
+    || $text === ''
+    || mb_strlen($text) > 1000
+    || $rating < 1
+    || $rating > 5
+    || !in_array($area, ['casa', 'rental'], true)
+) {
+    respond(['error' => 'Compila correttamente tutti i campi'], 422);
+}
+
 $file = __DIR__ . '/data/recensioni-pending.json';
-$reviews = file_exists($file) ? json_decode((string)file_get_contents($file), true) : [];
-if (!is_array($reviews)) {
-    $reviews = [];
+$handle = fopen($file, 'c+');
+if ($handle === false || !flock($handle, LOCK_EX)) {
+    if (is_resource($handle)) {
+        fclose($handle);
+    }
+    respond(['error' => 'Impossibile salvare la recensione'], 500);
 }
 
-$reviews[] = [
-    'nome' => $name,
-    'testo' => $text,
-    'stelle' => $rating,
-    'area' => $area,
-    'data' => date('Y-m-d'),
-    'fonte' => 'sito',
-];
+try {
+    $contents = stream_get_contents($handle);
+    $reviews = $contents === '' ? [] : json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
+    if (!is_array($reviews)) {
+        throw new RuntimeException('Archivio recensioni non valido');
+    }
 
-if (file_put_contents($file, json_encode($reviews, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX) === false) {
-    http_response_code(500);
-    echo json_encode(['error' => 'Impossibile salvare la recensione']);
-    exit;
+    $reviews[] = [
+        'nome' => $name,
+        'testo' => $text,
+        'stelle' => $rating,
+        'area' => $area,
+        'data' => date('Y-m-d'),
+        'fonte' => 'sito',
+    ];
+
+    $encoded = json_encode(
+        $reviews,
+        JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR,
+    );
+    if (ftruncate($handle, 0) === false || rewind($handle) === false) {
+        throw new RuntimeException('Impossibile preparare il file');
+    }
+    if (fwrite($handle, $encoded . PHP_EOL) === false || fflush($handle) === false) {
+        throw new RuntimeException('Impossibile scrivere il file');
+    }
+} catch (JsonException|RuntimeException) {
+    flock($handle, LOCK_UN);
+    fclose($handle);
+    respond(['error' => 'Impossibile salvare la recensione'], 500);
 }
 
-echo json_encode(['ok' => true]);
+flock($handle, LOCK_UN);
+fclose($handle);
+
+echo json_encode(['ok' => true], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);

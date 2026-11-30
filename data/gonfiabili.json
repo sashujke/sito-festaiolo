@@ -491,5 +491,54 @@
     "categorie": ["Servizi e accessori"],
     "descrizione": "",
     "disponibile": null
+  },
+  {
+    "id": "gonfiabile-75",
+    "nome": "Pupazzo di neve",
+    "dimensioni": "",
+    "foto": ["img/gonfiabili/web/pulpazzodineve.jpg"],
+    "categorie": [],
+    "descrizione": "",
+    "disponibile": null
+  },
+  {
+    "id": "gonfiabile-76",
+    "nome": "Gonfiabile Orso",
+    "dimensioni": "",
+    "foto": ["img/gonfiabili/web/gonfiabileorso.jpg"],
+    "categorie": [],
+    "descrizione": "",
+    "disponibile": null
+  },
+  {
+    "id": "gonfiabile-77",
+    "nome": "Dinosaur Park",
+    "dimensioni": "L: 13m x P: 11m x H: 6m",
+    "foto": ["img/gonfiabili/web/dinosaurpark.jpg"],
+    "categorie": ["Gonfiabili grandi"],
+    "descrizione": "",
+    "disponibile": null
+  },
+  {
+    "id": "gonfiabile-78",
+    "nome": "Cars Grande",
+    "dimensioni": "L: 11m x P: 11m x H: 6m",
+    "foto": [
+      "img/gonfiabili/web/carsgrande1.jpg",
+      "img/gonfiabili/web/carsgrande2.jpg",
+      "img/gonfiabili/web/carsgrande3.jpg"
+    ],
+    "categorie": ["Gonfiabili grandi"],
+    "descrizione": "",
+    "disponibile": null
+  },
+  {
+    "id": "gonfiabile-79",
+    "nome": "Car Grande",
+    "dimensioni": "L: 15m x P: 11m x H: 6m",
+    "foto": ["img/gonfiabili/web/cargrande.jpg"],
+    "categorie": ["Gonfiabili grandi"],
+    "descrizione": "",
+    "disponibile": null
   }
 ]

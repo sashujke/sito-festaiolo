@@ -123,8 +123,9 @@ function renderHomeContent() {
 
 // Crea una singola scheda riutilizzabile nella home e nel catalogo.
 function card(x) {
-  const unavailable = x.disponibile === false;
-  return `<article class="card${unavailable ? " unavailable" : ""}"><a class="card-link" data-detail="${x.id}" href="catalogo.html#${x.id}" aria-label="Vedi dettagli di ${esc(x.nome)}"><div class="card-image"><img src="${esc(x.foto[0])}" alt="${esc(x.nome)}" width="1200" height="900" loading="lazy" decoding="async">${unavailable ? '<span class="unavailable-label">Non disponibile</span>' : ""}</div><div class="card-body"><span class="tag">${esc(x.categorie.join(" · "))}</span><h3>${esc(x.nome)}</h3><p>${esc(x.dimensioni)}</p><span class="text-link">Vedi dettagli →</span></div></a></article>`;
+  const unavailable = x.disponibile === false,
+    category = x.categorie.join(" · ");
+  return `<article class="card${unavailable ? " unavailable" : ""}"><a class="card-link" data-detail="${x.id}" href="catalogo.html#${x.id}" aria-label="Vedi dettagli di ${esc(x.nome)}"><div class="card-image"><img src="${esc(x.foto[0])}" alt="${esc(x.nome)}" width="1200" height="900" loading="lazy" decoding="async">${unavailable ? '<span class="unavailable-label">Non disponibile</span>' : ""}</div><div class="card-body">${category ? `<span class="tag">${esc(category)}</span>` : ""}<h3>${esc(x.nome)}</h3>${x.dimensioni ? `<p>${esc(x.dimensioni)}</p>` : ""}<span class="text-link">Vedi dettagli →</span></div></a></article>`;
 }
 function filtered() {
   let a = state.items.filter(
@@ -236,8 +237,9 @@ function renderGallery(item) {
   if (!item) return;
   const box = $("#detail-modal");
   let index = 0;
-  const unavailable = item.disponibile === false;
-  box.innerHTML = `<div class="modal-inner"><button class="modal-close" aria-label="Chiudi">×</button><div class="gallery"><div class="gallery-stage${unavailable ? " unavailable" : ""}"><button class="gallery-prev" type="button" aria-label="Foto precedente">‹</button>${mediaMarkup(item.foto[0], "gallery-main", item.nome, true)}${unavailable ? '<span class="unavailable-label">Non disponibile</span>' : ""}<button class="gallery-next" type="button" aria-label="Foto successiva">›</button></div><p class="gallery-counter">1 / ${item.foto.length}</p><div class="thumbs">${item.foto.map((f, i) => `<button class="thumb ${i ? "" : "active"}" type="button">${mediaMarkup(f, "", `Foto ${i + 1}`)}</button>`).join("")}</div></div><div class="detail-copy"><span class="tag">${esc(item.categorie.join(" · "))}</span><h2>${esc(item.nome)}</h2><p>${esc(item.descrizione)}</p><dl><div><dt>Dimensioni</dt><dd>${esc(item.dimensioni)}</dd></div></dl><button class="button" data-book>Prenota questo gonfiabile</button></div></div>`;
+  const unavailable = item.disponibile === false,
+    category = item.categorie.join(" · ");
+  box.innerHTML = `<div class="modal-inner"><button class="modal-close" aria-label="Chiudi">×</button><div class="gallery"><div class="gallery-stage${unavailable ? " unavailable" : ""}"><button class="gallery-prev" type="button" aria-label="Foto precedente">‹</button>${mediaMarkup(item.foto[0], "gallery-main", item.nome, true)}${unavailable ? '<span class="unavailable-label">Non disponibile</span>' : ""}<button class="gallery-next" type="button" aria-label="Foto successiva">›</button></div><p class="gallery-counter">1 / ${item.foto.length}</p><div class="thumbs">${item.foto.map((f, i) => `<button class="thumb ${i ? "" : "active"}" type="button">${mediaMarkup(f, "", `Foto ${i + 1}`)}</button>`).join("")}</div></div><div class="detail-copy">${category ? `<span class="tag">${esc(category)}</span>` : ""}<h2>${esc(item.nome)}</h2>${item.descrizione ? `<p>${esc(item.descrizione)}</p>` : ""}${item.dimensioni ? `<dl><div><dt>Dimensioni</dt><dd>${esc(item.dimensioni)}</dd></div></dl>` : ""}<button class="button" data-book>Prenota questo gonfiabile</button></div></div>`;
   box.showModal();
   box.addEventListener(
     "close",
@@ -448,7 +450,7 @@ async function loadData() {
     ],
     data = await Promise.all(
       names.map((x) =>
-        fetch("data/" + x + "?v=51").then((response) => {
+        fetch("data/" + x + "?v=52").then((response) => {
           if (!response.ok) throw new Error(`Impossibile caricare data/${x}`);
           return response.json();
         }),
