@@ -450,7 +450,7 @@ async function loadData() {
     ],
     data = await Promise.all(
       names.map((x) =>
-        fetch("data/" + x + "?v=52").then((response) => {
+        fetch("data/" + x + "?v=53").then((response) => {
           if (!response.ok) throw new Error(`Impossibile caricare data/${x}`);
           return response.json();
         }),
